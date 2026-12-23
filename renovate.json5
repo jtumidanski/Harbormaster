@@ -22,6 +22,19 @@
       depNameTemplate: "go",
       versioningTemplate: "semver",
     },
+    {
+      customType: "regex",
+      description: "Node pins outside the Dockerfile: pr.yml's setup-node versions and npm cache keys, and toolchain.versions NODE_VERSION. extractVersion reads the same -alpine tags as the Dockerfile's node image: plain tags are pushed at different times, so minimumReleaseAge would release the pins on different days and split the PR. Keep the suffix in step with the Dockerfile.",
+      managerFilePatterns: ["/^\\.forgejo/workflows/pr\\.yml$/", "/^tools/toolchain\\.versions$/"],
+      matchStrings: [
+        "node-version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"",
+        "key: npm-ubuntu-24\\.04-x64-(?<currentValue>\\d+\\.\\d+\\.\\d+)-",
+        "(?:^|\\n)NODE_VERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)",
+      ],
+      datasourceTemplate: "docker",
+      depNameTemplate: "node",
+      extractVersionTemplate: "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$",
+    },
   ],
   packageRules: [
     {
@@ -77,6 +90,15 @@
       matchPackageNames: ["go", "golang"],
       groupName: "Go toolchain",
       automerge: false,
+    },
+    // Same idea for Node: the frontend image stage, pr.yml and
+    // toolchain.versions move as one PR. Automerge follows the update-type
+    // rules above.
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["node"],
+      groupName: "Node toolchain",
+      minimumReleaseAge: "7 days",
     },
   ],
   vulnerabilityAlerts: {
